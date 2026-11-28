@@ -29,6 +29,13 @@ input[type=range]{flex:1;min-width:90px}
 .btn.p{background:var(--ac);color:var(--act);border-color:var(--ac)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .sm{font-size:12px;color:var(--mu);min-width:62px}
+#gal{position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:10;padding:12px}
+.gbox{background:var(--card);color:var(--tx);border-radius:12px;max-width:760px;width:100%;max-height:85vh;overflow:auto;padding:12px}
+.ghead{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+#ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.tile{border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:8px;padding:6px;cursor:pointer;font:inherit;text-align:left}
+.tile img{width:100%;aspect-ratio:1;object-fit:contain;background:rgba(128,128,128,.2);border-radius:4px;display:block}
+.tile span{display:block;font-size:11px;margin-top:4px;word-break:break-all}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px}
 #toast.on{opacity:1}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.prev{position:static}}
@@ -50,6 +57,7 @@ input[type=range]{flex:1;min-width:90px}
     <div class="card">
       <label class="l">Arka plan görseli (tüm mavi alan)</label>
       <div class="btns"><input type="file" id="file" accept="image/*"><button class="btn" id="rmimg">Görseli kaldır</button></div>
+      <div class="row"><button class="btn p" id="dgal">Drive klasöründen seç</button></div>
       <div class="row"><input type="text" id="dimg" placeholder="Google Drive linki yapıştır" style="flex:1;min-width:140px"><button class="btn" id="dimgb">Linkten ekle</button></div>
       <div class="row"><span class="sm">Yakınlaştır</span><input type="range" id="zoom" min="100" max="300" value="100"></div>
       <div class="row"><span class="sm">Sağ - sol</span><input type="range" id="ox" min="-50" max="50" value="0"></div>
@@ -63,6 +71,7 @@ input[type=range]{flex:1;min-width:90px}
     <div class="card">
       <label class="l">Grup logosu (yüklersen sanatçı ismi otomatik kapanır)</label>
       <div class="btns"><input type="file" id="lfile" accept="image/*"><button class="btn" id="rmlogo">Logoyu kaldır</button></div>
+      <div class="row"><button class="btn p" id="dgall">Drive klasöründen seç</button></div>
       <div class="row"><input type="text" id="dlogo" placeholder="Google Drive linki yapıştır" style="flex:1;min-width:140px"><button class="btn" id="dlogob">Linkten ekle</button></div>
       <div class="row"><span class="sm">Logo boyutu</span><input type="range" id="ls" min="40" max="130" value="100"></div>
       <div class="sm" id="lnote" style="margin-top:6px"></div>
@@ -70,6 +79,7 @@ input[type=range]{flex:1;min-width:90px}
     <div id="fields" class="panel"></div>
   </div>
 </div>
+<div id="gal" style="display:none"><div class="gbox"><div class="ghead"><button class="btn" id="gback">← Geri</button><strong>Drive klasörü</strong><button class="btn" id="gclose">Kapat</button></div><div id="ginfo" class="sm"></div><div id="ggrid"></div></div></div>
 <div id="toast"></div>
 <script>
 const W=1080,H=1440,KEY="jj-poster-v1";
@@ -228,6 +238,35 @@ function fromDrive(link,kind){
 }
 $("dimgb").addEventListener("click",()=>fromDrive($("dimg").value.trim(),"img"));
 $("dlogob").addEventListener("click",()=>fromDrive($("dlogo").value.trim(),"logo"));
+/* Google Drive API anahtarını tırnakların içine yapıştırın */
+const DRIVE_KEY="AIzaSyBF-gFZ67oWm9R09RCPoM1mFqisMLaYkPY";
+const ROOT="1GV_4kph8REEB-47PQ_Jgvqvs4nEHtDs8";
+let GK="img",stack=[ROOT];
+function openGal(kind){GK=kind;stack=[ROOT];$("gal").style.display="flex";loadGal()}
+async function loadGal(){
+  const g=$("ggrid"),info=$("ginfo");g.textContent="";
+  if(!DRIVE_KEY){info.textContent="Drive klasörü için API anahtarı henüz eklenmemiş.";return}
+  info.textContent="Yükleniyor...";
+  const id=stack[stack.length-1];
+  const q=encodeURIComponent("'"+id+"' in parents and trashed=false and (mimeType contains 'image/' or mimeType='application/vnd.google-apps.folder')");
+  try{
+    const r=await fetch("https://www.googleapis.com/drive/v3/files?q="+q+"&orderBy=folder,name&pageSize=200&fields=files(id,name,mimeType)&key="+DRIVE_KEY);
+    if(!r.ok)throw 0;
+    const j=await r.json();info.textContent=j.files.length?"":"Bu klasörde görsel yok";
+    j.files.forEach(f=>{
+      const t=document.createElement("button");t.className="tile";
+      if(f.mimeType.endsWith("folder")){t.textContent="📁 "+f.name;t.onclick=()=>{stack.push(f.id);loadGal()}}
+      else{const im=document.createElement("img");im.loading="lazy";im.alt=f.name;im.src="https://lh3.googleusercontent.com/d/"+f.id+"=w300";
+        const sp=document.createElement("span");sp.textContent=f.name;t.append(im,sp);
+        t.onclick=()=>{$("gal").style.display="none";fromDrive("/d/"+f.id,GK)}}
+      g.appendChild(t);
+    });
+  }catch(e){info.textContent="Klasör okunamadı. Klasör herkese açık mı ve API anahtarı doğru mu kontrol edin."}
+}
+$("gback").addEventListener("click",()=>{if(stack.length>1){stack.pop();loadGal()}});
+$("gclose").addEventListener("click",()=>{$("gal").style.display="none"});
+$("dgal").addEventListener("click",()=>openGal("img"));
+$("dgall").addEventListener("click",()=>openGal("logo"));
 $("rmimg").addEventListener("click",()=>{IM=null;S.img=null;$("file").value="";render()});
 $("save").addEventListener("click",()=>{
   try{localStorage.setItem(KEY,JSON.stringify(S));toast("Kaydedildi")}
