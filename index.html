@@ -58,7 +58,6 @@ input[type=range]{flex:1;min-width:90px}
       <label class="l">Arka plan görseli (tüm mavi alan)</label>
       <div class="btns"><input type="file" id="file" accept="image/*"><button class="btn" id="rmimg">Görseli kaldır</button></div>
       <div class="row"><button class="btn p" id="dgal">Drive klasöründen seç</button></div>
-      <div class="row"><input type="text" id="dimg" placeholder="Google Drive linki yapıştır" style="flex:1;min-width:140px"><button class="btn" id="dimgb">Linkten ekle</button></div>
       <div class="row"><span class="sm">Yakınlaştır</span><input type="range" id="zoom" min="100" max="300" value="100"></div>
       <div class="row"><span class="sm">Sağ - sol</span><input type="range" id="ox" min="-50" max="50" value="0"></div>
       <div class="row"><span class="sm">Yukarı - aşağı</span><input type="range" id="oy" min="-50" max="50" value="0"></div>
@@ -72,7 +71,6 @@ input[type=range]{flex:1;min-width:90px}
       <label class="l">Grup logosu (yüklersen sanatçı ismi otomatik kapanır)</label>
       <div class="btns"><input type="file" id="lfile" accept="image/*"><button class="btn" id="rmlogo">Logoyu kaldır</button></div>
       <div class="row"><button class="btn p" id="dgall">Drive klasöründen seç</button></div>
-      <div class="row"><input type="text" id="dlogo" placeholder="Google Drive linki yapıştır" style="flex:1;min-width:140px"><button class="btn" id="dlogob">Linkten ekle</button></div>
       <div class="row"><span class="sm">Logo boyutu</span><input type="range" id="ls" min="40" max="130" value="100"></div>
       <div class="sm" id="lnote" style="margin-top:6px"></div>
     </div>
@@ -236,8 +234,6 @@ function fromDrive(link,kind){
   };
   toast("Drive'dan alınıyor...");tryNext(0);
 }
-$("dimgb").addEventListener("click",()=>fromDrive($("dimg").value.trim(),"img"));
-$("dlogob").addEventListener("click",()=>fromDrive($("dlogo").value.trim(),"logo"));
 /* Google Drive API anahtarını tırnakların içine yapıştırın */
 const DRIVE_KEY="AIzaSyBF-gFZ67oWm9R09RCPoM1mFqisMLaYkPY";
 const ROOT="1GV_4kph8REEB-47PQ_Jgvqvs4nEHtDs8";
